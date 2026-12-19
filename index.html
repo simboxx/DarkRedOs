@@ -844,6 +844,7 @@
     </div>
 
     <div class="top-status">
+      <button class="action-chip" type="button" onclick="openAddConsolePanel()">＋ AÑADIR CONSOLA</button>
       <span class="gamepad-badge" id="gp-status">🎮 TECLADO / CONTROL LISTO</span>
       <div class="game-counter-pill" id="sys-game-count">0 Games</div>
       <span id="clock-display">12:00</span>
@@ -919,6 +920,31 @@
   <div class="ejs-stage" id="ejs-stage"></div>
 </div>
 
+
+<!-- Add Console Panel (minimal, same style language) -->
+<div class="launch-overlay" id="add-console-panel" style="z-index:520;">
+  <div style="width:min(480px,92vw); background:#121218; border:1px solid rgba(255,255,255,0.14); border-radius:14px; padding:20px; text-align:left;">
+    <h2 style="font-family:Orbitron,sans-serif; font-size:18px; margin-bottom:14px;">＋ Añadir consola</h2>
+    <label style="display:block; font-size:13px; font-weight:700; color:#aaa; margin:8px 0 4px;">Nombre</label>
+    <input id="ac-name" type="text" placeholder="Ej: Neo Geo" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.18); background:#0a0a0e; color:#fff; font:inherit;" />
+    <label style="display:block; font-size:13px; font-weight:700; color:#aaa; margin:8px 0 4px;">Nombre corto</label>
+    <input id="ac-short" type="text" placeholder="NEO GEO" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.18); background:#0a0a0e; color:#fff; font:inherit;" />
+    <label style="display:block; font-size:13px; font-weight:700; color:#aaa; margin:8px 0 4px;">Icono (imagen)</label>
+    <input id="ac-icon" type="file" accept="image/*" style="width:100%; color:#ccc; font-size:12px;" />
+    <label style="display:block; font-size:13px; font-weight:700; color:#aaa; margin:8px 0 4px;">Banner / fondo (imagen, opcional)</label>
+    <input id="ac-banner" type="file" accept="image/*" style="width:100%; color:#ccc; font-size:12px;" />
+    <label style="display:block; font-size:13px; font-weight:700; color:#aaa; margin:8px 0 4px;">Sonido de fondo (opcional)</label>
+    <input id="ac-bgm" type="file" accept="audio/*" style="width:100%; color:#ccc; font-size:12px;" />
+    <label style="display:block; font-size:13px; font-weight:700; color:#aaa; margin:8px 0 4px;">Enlace lista de juegos (opcional)</label>
+    <input id="ac-list-url" type="url" placeholder="https://... lista o catálogo" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.18); background:#0a0a0e; color:#fff; font:inherit;" />
+    <p id="ac-status" style="font-size:12px; color:#7dcea0; min-height:16px; margin-top:10px;"></p>
+    <div style="display:flex; gap:10px; margin-top:12px; justify-content:flex-end;">
+      <button class="action-chip" type="button" onclick="closeAddConsolePanel()">Cancelar</button>
+      <button class="action-chip" type="button" onclick="confirmAddConsole()">Guardar consola</button>
+    </div>
+  </div>
+</div>
+
 <!-- Launch Overlay -->
 <div class="launch-overlay" id="launch-overlay">
   <div class="spinner"></div>
@@ -970,140 +996,52 @@
     </svg>
   `);
 
-  const SYSTEMS = [
-    {
-      id: "fbneo",
-      name: "CPS / FBNeo Arcade",
-      short: "ARCADE CPS",
-      year: "1988 - 2003",
-      core: "FinalBurn Neo v1.0.0.3",
-      bg: "#102347",
-      glow: "rgba(44, 107, 237, 0.55)",
-      image: IMG_CPS,
-      games: [
-        { title: "Street Fighter II' Champion Edition", file: "sf2ce.zip", tag: "CPS-1" },
-        { title: "Final Fight", file: "ffight.zip", tag: "CPS-1" },
-        { title: "Captain Commando", file: "captcomm.zip", tag: "CPS-1" },
-        { title: "Marvel vs. Capcom: Clash of Super Heroes", file: "mvsc.zip", tag: "CPS-2" },
-        { title: "Street Fighter Alpha 3", file: "sfa3.zip", tag: "CPS-2" },
-        { title: "X-Men vs. Street Fighter", file: "xmvsf.zip", tag: "CPS-2" },
-        { title: "Street Fighter III: 3rd Strike", file: "sfiii3.zip", tag: "CPS-3" },
-        { title: "Red Earth / Warzard", file: "redearth.zip", tag: "CPS-3" }
-      ]
-    },
+  // Consolas vacías: solo se añaden manualmente
+  const NEOGEO_GAME_NAMES = {
+      "3countb": "3 Count Bout", "2020bb": "2020 Super Baseball", "alpham2": "Alpha Mission II",
+      "androdun": "Andro Dunos", "aof": "Art of Fighting", "b2b": "Bang Bead",
+      "bjourney": "Blue's Journey", "blazstar": "Blazing Star", "breakers": "Breakers",
+      "bstars": "Baseball Stars Professional", "bstars2": "Baseball Stars 2", "burningf": "Burning Fight",
+      "crsword": "Crossed Swords", "cyberlip": "Cyber-Lip", "doubledr": "Double Dragon",
+      "fatfursp": "Fatal Fury Special", "fatfury1": "Fatal Fury: King of Fighters",
+      "fatfury2": "Fatal Fury 2", "fatfury3": "Fatal Fury 3", "garou": "Garou: Mark of the Wolves",
+      "kof94": "The King of Fighters '94", "kof95": "The King of Fighters '95",
+      "kof96": "The King of Fighters '96", "kof97": "The King of Fighters '97",
+      "kof98": "The King of Fighters '98", "kof99": "The King of Fighters '99",
+      "kof2000": "The King of Fighters 2000", "kof2001": "The King of Fighters 2001",
+      "kof2002": "The King of Fighters 2002", "kof2003": "The King of Fighters 2003",
+      "lastblad": "The Last Blade", "lastbld2": "The Last Blade 2",
+      "mslug": "Metal Slug - Super Vehicle-001", "mslug2": "Metal Slug 2",
+      "mslug3": "Metal Slug 3", "mslug4": "Metal Slug 4", "mslug5": "Metal Slug 5",
+      "mslugx": "Metal Slug X", "samsho": "Samurai Shodown", "samsho2": "Samurai Shodown II",
+      "samsho3": "Samurai Shodown III", "samsho4": "Samurai Shodown IV", "samsho5": "Samurai Shodown V",
+      "shocktro": "Shock Troopers", "shocktr2": "Shock Troopers: 2nd Squad",
+      "sonicwi2": "Aero Fighters 2", "sonicwi3": "Aero Fighters 3",
+      "turfmast": "Neo Turf Masters", "wh1": "World Heroes", "wh2": "World Heroes 2",
+      "wh2jet": "World Heroes 2 Jet", "whp": "World Heroes Perfect", "wjammers": "Windjammers"
+    };
+
+  const NEOGEO_ARCHIVE_DL_BASE = "https://archive.org/download/neogeo_202403/NEOGEO.zip/NEOGEO/";
+
+  let SYSTEMS = [
     {
       id: "neogeo",
-      name: "SNK Neo Geo MVS",
+      name: "NEO GEO",
       short: "NEO GEO",
-      year: "1990",
-      core: "FBNeo Neo Geo",
-      bg: "#3b0b10",
-      glow: "rgba(217, 30, 42, 0.65)",
-      image: IMG_NEOGEO,
-      games: [
-        { title: "The King of Fighters '98", file: "kof98.zip", tag: "MVS" },
-        { title: "The King of Fighters 2002", file: "kof2002.zip", tag: "MVS" },
-        { title: "Metal Slug X", file: "mslugx.zip", tag: "MVS" },
-        { title: "Metal Slug 3", file: "mslug3.zip", tag: "MVS" },
-        { title: "Garou: Mark of the Wolves", file: "garou.zip", tag: "MVS" },
-        { title: "Samurai Shodown II", file: "samsho2.zip", tag: "MVS" }
-      ]
-    },
-    {
-      id: "megadrive",
-      name: "Sega Mega Drive",
-      short: "MEGA DRIVE",
-      year: "1988",
-      core: "Genesis Plus GX",
-      bg: "#161b29",
-      glow: "rgba(201, 42, 53, 0.5)",
-      image: SVG_MEGADRIVE,
-      games: [
-        { title: "Sonic The Hedgehog 2", file: "Sonic The Hedgehog 2.md", tag: "MD" },
-        { title: "Streets of Rage 2", file: "Streets of Rage 2.md", tag: "MD" },
-        { title: "Castlevania: Bloodlines", file: "Castlevania - Bloodlines.md", tag: "MD" },
-        { title: "Gunstar Heroes", file: "Gunstar Heroes.md", tag: "MD" },
-        { title: "Contra: Hard Corps", file: "Contra - Hard Corps.md", tag: "MD" },
-        { title: "Shinobi III: Return of the Ninja Master", file: "Shinobi III.md", tag: "MD" }
-      ]
-    },
-    {
-      id: "ps1",
-      name: "Sony PlayStation",
-      short: "PLAYSTATION",
-      year: "1994",
-      core: "DuckStation / SwanStation",
-      bg: "#26282e",
-      glow: "rgba(180, 185, 200, 0.45)",
-      image: IMG_PS1,
-      games: [
-        { title: "Castlevania: Symphony of the Night", file: "Castlevania - Symphony of the Night.chd", tag: "PSX" },
-        { title: "Crash Bandicoot 3: Warped", file: "Crash Bandicoot 3 - Warped.chd", tag: "PSX" },
-        { title: "Dino Crisis 2", file: "Dino Crisis 2.chd", tag: "PSX" },
-        { title: "Final Fantasy VII", file: "Final Fantasy VII.m3u", tag: "PSX" },
-        { title: "Gran Turismo 2", file: "Gran Turismo 2.chd", tag: "PSX" },
-        { title: "Metal Gear Solid", file: "Metal Gear Solid.m3u", tag: "PSX" },
-        { title: "Pepsiman", file: "Pepsiman.chd", tag: "PSX" },
-        { title: "Resident Evil 2", file: "Resident Evil 2.m3u", tag: "PSX" },
-        { title: "Silent Hill", file: "Silent Hill.chd", tag: "PSX" },
-        { title: "Tekken 3", file: "Tekken 3.chd", tag: "PSX" }
-      ]
-    },
-    {
-      id: "n64",
-      name: "Nintendo 64",
-      short: "NINTENDO 64",
-      year: "1996",
-      core: "Mupen64Plus-Next",
-      bg: "#23292c",
-      glow: "rgba(36, 161, 72, 0.45)",
-      image: SVG_N64,
-      games: [
-        { title: "The Legend of Zelda: Ocarina of Time", file: "Zelda - Ocarina of Time.z64", tag: "N64" },
-        { title: "The Legend of Zelda: Majora's Mask", file: "Zelda - Majora's Mask.z64", tag: "N64" },
-        { title: "Super Mario 64", file: "Super Mario 64.z64", tag: "N64" },
-        { title: "Mario Kart 64", file: "Mario Kart 64.z64", tag: "N64" },
-        { title: "Super Smash Bros.", file: "Super Smash Bros.z64", tag: "N64" },
-        { title: "GoldenEye 007", file: "GoldenEye 007.z64", tag: "N64" }
-      ]
-    },
-    {
-      id: "gba",
-      name: "Game Boy Advance",
-      short: "GBA",
-      year: "2001",
-      core: "mGBA",
-      bg: "#261b47",
-      glow: "rgba(116, 86, 214, 0.55)",
-      image: IMG_GBA,
-      games: [
-        { title: "Metroid Fusion", file: "Metroid Fusion.gba", tag: "GBA" },
-        { title: "The Legend of Zelda: The Minish Cap", file: "Zelda - The Minish Cap.gba", tag: "GBA" },
-        { title: "Pokémon Emerald", file: "Pokemon Emerald.gba", tag: "GBA" },
-        { title: "Castlevania: Aria of Sorrow", file: "Castlevania - Aria of Sorrow.gba", tag: "GBA" },
-        { title: "Mega Man Zero 3", file: "Mega Man Zero 3.gba", tag: "GBA" }
-      ]
-    },
-    {
-      id: "snes",
-      name: "Super Nintendo",
-      short: "SNES",
-      year: "1990",
-      core: "Snes9x",
-      bg: "#2c223e",
-      glow: "rgba(147, 112, 219, 0.5)",
-      image: IMG_SNES,
-      games: [
-        { title: "Super Mario World", file: "Super Mario World.sfc", tag: "SNES" },
-        { title: "The Legend of Zelda: A Link to the Past", file: "Zelda - A Link to the Past.sfc", tag: "SNES" },
-        { title: "Donkey Kong Country 2", file: "Donkey Kong Country 2.sfc", tag: "SNES" },
-        { title: "Super Metroid", file: "Super Metroid.sfc", tag: "SNES" },
-        { title: "Mega Man X", file: "Mega Man X.sfc", tag: "SNES" }
-      ]
+      year: "1990 • SNK ARCADE",
+      bg: "#2b0b10",
+      accent: "#ff2e3b",
+      games: Object.entries(NEOGEO_GAME_NAMES).map(([code, title]) => ({
+        code,
+        title,
+        file: `${code}.zip`,
+        url: `${NEOGEO_ARCHIVE_DL_BASE}${code}.zip`
+      }))
     }
   ];
 
-  let activeIndex = 3; // Start centered on PS1 or N64
+
+  let activeIndex = 0;
   let inGamesView = false;
   let selectedGameIndex = 0;
   let activeAlphaFilter = "ALL";
@@ -1211,17 +1149,56 @@
   }
 
   // ===================== CAROUSEL RENDERING =====================
+  let carouselBgmAudio = null;
+
+  function stopCarouselBgm() {
+    if (carouselBgmAudio) {
+      try { carouselBgmAudio.pause(); carouselBgmAudio.currentTime = 0; } catch (e) {}
+      carouselBgmAudio = null;
+    }
+  }
+
+  function playCarouselBgmFor(sys) {
+    stopCarouselBgm();
+    if (!sys || !sys.bgmUrl) return;
+    try {
+      carouselBgmAudio = new Audio(sys.bgmUrl);
+      carouselBgmAudio.loop = true;
+      carouselBgmAudio.volume = 0.35;
+      carouselBgmAudio.play().catch(function () {});
+    } catch (e) {}
+  }
+
   function renderCarousel() {
     const track = document.getElementById("carousel-track");
     const osApp = document.getElementById("os-app");
     const countPill = document.getElementById("sys-game-count");
 
-    const currentSys = SYSTEMS[activeIndex];
-    osApp.style.setProperty("--sys-bg", currentSys.bg);
-    osApp.style.setProperty("--sys-glow", currentSys.glow);
-    countPill.textContent = `${currentSys.games.length} Games`;
-
     track.innerHTML = "";
+
+    if (!SYSTEMS.length) {
+      countPill.textContent = "0 Consolas";
+      osApp.style.setProperty("--sys-bg", "#231216");
+      osApp.style.backgroundImage = "";
+      stopCarouselBgm();
+      track.innerHTML = '<div style="text-align:center;color:#9e9eb2;font-size:16px;font-weight:700;max-width:420px;line-height:1.5;">No hay consolas.<br/>Pulsa <span style="color:var(--accent)">＋ AÑADIR CONSOLA</span> para crear la primera.</div>';
+      return;
+    }
+
+    if (activeIndex >= SYSTEMS.length) activeIndex = 0;
+    const currentSys = SYSTEMS[activeIndex];
+    osApp.style.setProperty("--sys-bg", currentSys.bg || "#231216");
+    osApp.style.setProperty("--sys-glow", currentSys.glow || "rgba(217,30,42,0.45)");
+    if (currentSys.banner) {
+      osApp.style.backgroundImage = "linear-gradient(rgba(8,8,12,0.55), rgba(8,8,12,0.82)), url('" + currentSys.banner + "')";
+      osApp.style.backgroundSize = "cover";
+      osApp.style.backgroundPosition = "center";
+    } else {
+      osApp.style.backgroundImage = "";
+    }
+    countPill.textContent = (currentSys.games ? currentSys.games.length : 0) + " Games";
+    playCarouselBgmFor(currentSys);
+
     const total = SYSTEMS.length;
 
     SYSTEMS.forEach((sys, idx) => {
@@ -1277,6 +1254,7 @@
 
   function moveSystem(dir) {
     if (inGamesView) return;
+    if (!SYSTEMS.length) return;
     activeIndex = (activeIndex + dir + SYSTEMS.length) % SYSTEMS.length;
     playRetroTone("nav");
     renderCarousel();
@@ -1284,6 +1262,10 @@
 
   // ===================== GAMES CATALOG SUBMENU =====================
   function openGamesView() {
+    if (!SYSTEMS.length) {
+      openAddConsolePanel();
+      return;
+    }
     inGamesView = true;
     selectedGameIndex = 0;
     activeAlphaFilter = "ALL";
@@ -1291,7 +1273,7 @@
 
     const sys = SYSTEMS[activeIndex];
     document.getElementById("gv-title").textContent = sys.name;
-    document.getElementById("gv-core").textContent = sys.core;
+    document.getElementById("gv-core").textContent = sys.core || "Custom";
     document.getElementById("games-view").classList.add("open");
 
     renderAlphaBar();
@@ -1321,7 +1303,8 @@
   }
 
   function getFilteredGames() {
-    const games = SYSTEMS[activeIndex].games;
+    if (!SYSTEMS.length) return [];
+    const games = SYSTEMS[activeIndex].games || [];
     if (activeAlphaFilter === "ALL") return games;
     if (activeAlphaFilter === "#") return games.filter(g => /^[^A-Za-z]/.test(g.title));
     return games.filter(g => g.title.toUpperCase().startsWith(activeAlphaFilter));
@@ -1365,6 +1348,7 @@
   }
 
   function handleLocalRoms(event) {
+    if (!SYSTEMS.length) return;
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
 
@@ -1443,13 +1427,16 @@
     const container = document.getElementById("ejs-stage");
     document.getElementById("ejs-title").textContent = `${sys.short} — ${game.title}`;
 
-    if (!game.fileObj) {
+    const core = resolveEmulatorCore(sys.id, game.file);
+    const hasRom = Boolean(game.fileObj || game.url);
+
+    if (!hasRom) {
       document.getElementById("ejs-notice").innerHTML =
         `Modo demostración (sin archivo local cargado para <strong>${game.file}</strong>). ` +
         `Usa <strong>+ Cargar ROMs</strong> o <strong>Carpeta</strong> para ejecutar una ROM real con EmulatorJS.`;
     } else {
       document.getElementById("ejs-notice").innerHTML =
-        `Cargando <strong>${game.file}</strong> en núcleo <strong>${resolveEmulatorCore(sys.id, game.file)}</strong>...`;
+        `Cargando <strong>${game.title}</strong> (${game.file || game.code || "ROM"}) en núcleo <strong>${core}</strong>...`;
     }
 
     container.innerHTML = '<div id="ejs-game-target" style="width:100%;height:100%;"></div>';
@@ -1460,21 +1447,30 @@
     if (oldScript) oldScript.remove();
 
     window.EJS_player = "#ejs-game-target";
-    window.EJS_core = resolveEmulatorCore(sys.id, game.file);
+    window.EJS_core = core;
     window.EJS_gameName = game.title;
-    window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+    window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.1.1/data/";
     window.EJS_startOnLoaded = true;
     window.EJS_backgroundColor = "#09090e";
+    window.EJS_language = "es";
+
+    if (core === "fbneo" || core === "neogeo" || (sys.id && sys.id.toLowerCase().includes("neogeo"))) {
+      window.EJS_biosUrl = "https://archive.org/download/neogeo_202403/NEOGEO.zip/NEOGEO/neogeo.zip";
+    } else {
+      delete window.EJS_biosUrl;
+    }
 
     if (game.fileObj) {
       window.EJS_gameUrl = URL.createObjectURL(game.fileObj);
+    } else if (game.url) {
+      window.EJS_gameUrl = game.url;
     } else {
       delete window.EJS_gameUrl;
     }
 
     const script = document.createElement("script");
     script.id = "emulatorjs-loader";
-    script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
+    script.src = "https://cdn.emulatorjs.org/4.1.1/data/loader.js";
     script.async = true;
     script.onerror = () => {
       document.getElementById("ejs-notice").innerHTML =
@@ -1493,10 +1489,107 @@
     if (oldScript) oldScript.remove();
   }
 
+
+  // ===================== AÑADIR CONSOLA MANUAL =====================
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) return resolve("");
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result || "")); };
+      r.onerror = function () { reject(new Error("No se pudo leer el archivo")); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function openAddConsolePanel() {
+    if (typeof ejsActive !== "undefined" && ejsActive) return;
+    document.getElementById("ac-status").textContent = "";
+    document.getElementById("add-console-panel").classList.add("active");
+  }
+
+  function closeAddConsolePanel() {
+    document.getElementById("add-console-panel").classList.remove("active");
+  }
+
+  async function confirmAddConsole() {
+    var status = document.getElementById("ac-status");
+    var name = (document.getElementById("ac-name").value || "").trim();
+    var shortName = (document.getElementById("ac-short").value || "").trim();
+    var listUrl = (document.getElementById("ac-list-url").value || "").trim();
+    var iconFile = document.getElementById("ac-icon").files[0];
+    var bannerFile = document.getElementById("ac-banner").files[0];
+    var bgmFile = document.getElementById("ac-bgm").files[0];
+
+    if (!name) {
+      status.style.color = "#ff6b7a";
+      status.textContent = "Pon un nombre a la consola.";
+      return;
+    }
+
+    status.style.color = "#7dcea0";
+    status.textContent = "Guardando...";
+
+    try {
+      var icon = await readFileAsDataUrl(iconFile);
+      var banner = await readFileAsDataUrl(bannerFile);
+      var bgmUrl = await readFileAsDataUrl(bgmFile);
+
+      if (!icon) {
+        // placeholder simple SVG
+        icon = "data:image/svg+xml," + encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">' +
+          '<rect width="240" height="240" rx="28" fill="#1a1a22"/>' +
+          '<text x="120" y="128" text-anchor="middle" fill="#ff2e3b" font-family="sans-serif" font-size="28" font-weight="700">' +
+          (shortName || name).slice(0, 8) + "</text></svg>"
+        );
+      }
+
+      var idBase = (shortName || name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 20) || "sys";
+      var id = idBase;
+      var n = 1;
+      while (SYSTEMS.some(function (s) { return s.id === id; })) { id = idBase + "_" + n; n++; }
+
+      SYSTEMS.push({
+        id: id,
+        name: name,
+        short: (shortName || name).slice(0, 14).toUpperCase(),
+        year: "",
+        core: "Custom",
+        bg: "#1a1216",
+        glow: "rgba(217, 30, 42, 0.5)",
+        image: icon,
+        banner: banner || "",
+        bgmUrl: bgmUrl || "",
+        listUrl: listUrl || "",
+        games: []
+      });
+
+      activeIndex = SYSTEMS.length - 1;
+      closeAddConsolePanel();
+      renderCarousel();
+      playRetroTone("boot");
+
+      // clear form
+      document.getElementById("ac-name").value = "";
+      document.getElementById("ac-short").value = "";
+      document.getElementById("ac-list-url").value = "";
+      document.getElementById("ac-icon").value = "";
+      document.getElementById("ac-banner").value = "";
+      document.getElementById("ac-bgm").value = "";
+    } catch (err) {
+      status.style.color = "#ff6b7a";
+      status.textContent = (err && err.message) ? err.message : "Error al añadir consola";
+    }
+  }
+
   // ===================== KEYBOARD & GAMEPAD NAVIGATION =====================
   document.addEventListener("keydown", (e) => {
     if (ejsActive) {
       if (e.key === "Escape") closeEmulatorJS();
+      return;
+    }
+    if (document.getElementById("add-console-panel").classList.contains("active")) {
+      if (e.key === "Escape") closeAddConsolePanel();
       return;
     }
     if (!document.getElementById("boot-screen").classList.contains("hidden")) {
